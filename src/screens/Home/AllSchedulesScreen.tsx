@@ -17,7 +17,8 @@ import {
 
 import { COLORS, SPACING } from "../../constants/theme";
 import Preloader from "../../components/UI/Preloader";
-import { MOCK_SCHEDULES } from "../../data/mock_schedules";
+import { useScheduleStore } from "../../data/store";
+import { getIconDetails } from "./HomeScreen";
 
 let hasShownSwipeHint = false;
 
@@ -25,24 +26,23 @@ export default function AllSchedulesScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
-  const [schedules, setSchedules] = useState(MOCK_SCHEDULES);
-  const [isLoading, setIsLoading] = useState(true);
+  const schedules = useScheduleStore((state) => state.schedules);
+  const deleteSchedule = useScheduleStore((state) => state.deleteSchedule);
 
+  const [isLoading, setIsLoading] = useState(true);
   const firstItemRef = useRef<Swipeable | null>(null);
 
   useEffect(() => {
     const loadTimer = setTimeout(() => {
       setIsLoading(false);
 
-      // Only run the hint animation if they haven't seen it yet this session
-      if (!hasShownSwipeHint) {
+      if (!hasShownSwipeHint && schedules.length > 0) {
         setTimeout(() => {
           if (firstItemRef.current) {
             firstItemRef.current.openRight();
 
             setTimeout(() => {
               firstItemRef.current?.close();
-              // Mark it as shown so it never runs again
               hasShownSwipeHint = true;
             }, 1200);
           }
@@ -51,10 +51,10 @@ export default function AllSchedulesScreen() {
     }, 1000);
 
     return () => clearTimeout(loadTimer);
-  }, []);
+  }, [schedules.length]);
 
   const handleDelete = (id: string) => {
-    setSchedules((prev) => prev.filter((item) => item.id !== id));
+    deleteSchedule(id);
   };
 
   const renderRightActions = (id: string) => {
@@ -70,7 +70,11 @@ export default function AllSchedulesScreen() {
     );
   };
 
-  const renderItem = ({ item, index }: { item: any; index: number }) => (
+
+const renderItem = ({ item, index }: { item: any; index: number }) => {
+  const { Icon, color, bg } = getIconDetails(item.iconId);
+
+  return (
     <Swipeable
       ref={(ref) => {
         if (index === 0) firstItemRef.current = ref;
@@ -78,10 +82,18 @@ export default function AllSchedulesScreen() {
       renderRightActions={() => renderRightActions(item.id)}
       overshootRight={false}
     >
-      <TouchableOpacity style={styles.scheduleCard} activeOpacity={1}>
+      <TouchableOpacity 
+        style={styles.scheduleCard} 
+        activeOpacity={0.7}
+        // ADDED THIS ONPRESS:
+        onPress={() => router.push({
+          pathname: "/schedule-details",
+          params: { id: item.id, title: item.title }
+        })}
+      >
         <View style={styles.scheduleInfo}>
-          <View style={[styles.iconBox, { backgroundColor: item.bgColor }]}>
-            <item.Icon size={20} color={item.iconColor} />
+          <View style={[styles.iconBox, { backgroundColor: bg }]}>
+            <Icon size={20} color={color} />
           </View>
           <View>
             <Text style={styles.scheduleTitle}>{item.title}</Text>
@@ -94,6 +106,7 @@ export default function AllSchedulesScreen() {
       </TouchableOpacity>
     </Swipeable>
   );
+};
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

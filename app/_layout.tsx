@@ -35,8 +35,10 @@ export default function RootLayout() {
         <Stack.Screen
           name="all-schedules"
           options={{ animation: "simple_push" }}
-        />
+        /> 
+        <Stack.Screen name="create-schedule" options={{ presentation: 'modal' }} />
       </Stack>
+    
     </>
   );
 }
